@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess Analyzer</title>
+<meta name="theme-color" content="#1d2b36">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#1d2b36;--panel:#263845;--ink:#eef2f3;--mute:#9fb2bd;--acc:#e3b04b;--l:#eeeed2;--d:#769656}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Tahoma,sans-serif;padding:12px}
+header{display:flex;gap:8px;align-items:center;max-width:1000px;margin:0 auto 10px}
+header img{width:36px}h1{font-size:20px}
+main{display:grid;gap:14px;max-width:1000px;margin:auto}
+@media(min-width:820px){main{grid-template-columns:minmax(0,560px) 1fr}}
+section{min-width:0}
+.wrap{display:flex;gap:6px;direction:ltr}
+#bar{width:14px;background:#111;position:relative;border-radius:3px;overflow:hidden}
+#fill{position:absolute;bottom:0;width:100%;height:50%;background:#fff;transition:height .25s}
+#board{flex:1;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);position:relative;container-type:inline-size}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;background:var(--l);min-width:0;min-height:0}
+.sq.d{background:var(--d)}.sq.last{box-shadow:inset 0 0 0 100px #f6e05a66}
+.pc{font-size:9.5cqw;line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols2",serif}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}.b{color:#111}
+.outline .w{color:#111;text-shadow:none}
+.letters .pc{font:700 6cqw/9cqw sans-serif;width:9cqw;border-radius:50%;text-align:center;text-shadow:none}
+.letters .w{background:#fff;color:#111;border:1px solid #111}.letters .b{background:#111;color:#fff}
+.badge{position:absolute;top:-4px;right:-4px;z-index:3}
+.badge,.tag{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;color:#fff;font:700 11px sans-serif}
+svg.arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#graph{width:100%;height:90px;background:var(--panel);direction:ltr;margin-top:8px;cursor:pointer;display:block}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+button,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid #48606f;border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button.go{background:var(--acc);color:#1d2b36;font-weight:700;border:0}
+.nav button{flex:1}:focus-visible{outline:2px solid var(--acc)}
+textarea{width:100%;height:110px;direction:ltr}
+#moves{direction:ltr;display:grid;grid-template-columns:36px 1fr 1fr;max-height:260px;overflow:auto;background:var(--panel);padding:6px}
+#moves button{border:0;display:flex;gap:6px;align-items:center;padding:2px 6px}
+#moves button.on{background:#48606f}
+table{width:100%;border-collapse:collapse;background:var(--panel)}td,th{padding:2px 8px;text-align:center}
+#info{min-height:3.2em}
+</style>
+</head>
+<body>
+<header><img src="icon-192.png" alt=""><h1 dir="ltr">Chess Analyzer</h1></header>
+<main>
+<section>
+ <div id="top" dir="auto">الأسود</div>
+ <div class="wrap"><div id="bar"><div id="fill"></div></div><div id="board"></div></div>
+ <div id="bottom" dir="auto">الأبيض</div>
+ <div class="row nav" dir="ltr"><button id="first" aria-label="البداية">⏮</button><button id="prev" aria-label="السابق">◀</button><button id="next" aria-label="التالي">▶</button><button id="end" aria-label="النهاية">⏭</button><button id="flip" aria-label="قلب الرقعة">⇅</button></div>
+ <div id="info"></div>
+ <svg id="graph" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+</section>
+<section>
+ <textarea id="pgn" placeholder="الصق PGN من Chess.com أو Lichess هنا" aria-label="PGN"></textarea>
+ <div class="row"><button class="go" id="quick">تحليل سريع</button><button id="deep">تحليل عميق</button></div>
+ <div id="status" role="status"></div>
+ <div class="row">
+  <select id="theme" aria-label="ألوان الرقعة"><option value="#eeeed2,#769656">أخضر</option><option value="#f0d9b5,#b58863">خشبي</option><option value="#dee3e6,#8ca2ad">أزرق رمادي</option><option value="#8a9199,#4b525a">داكن</option></select>
+  <select id="pieces" aria-label="أشكال القطع"><option value="">قطع ممتلئة</option><option value="outline">قطع مفرغة</option><option value="letters">حروف</option></select>
+ </div>
+ <div id="moves"></div>
+ <div id="summary"></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
