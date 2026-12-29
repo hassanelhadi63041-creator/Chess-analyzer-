@@ -106,7 +106,7 @@ async function analyze(depth){
       $('status').textContent=`${engineName}: تم تحليل ${i+1} من ${fens.length} موقفًا`;
       draw();
     }
-    $('status').textContent='اكتمل التحليل بمحرك '+engineName;
+    saveOwn();$('status').textContent='اكتمل التحليل بمحرك '+engineName;
   }catch(e){
     $('status').textContent=e.message.startsWith('تعذرت')||e.message.startsWith('لم أجد')?e.message:'تعذر تشغيل المحرك. تأكد من الاتصال عند أول استعمال ومن فتح التطبيق عبر خادم.';
   }
@@ -115,6 +115,7 @@ async function analyze(depth){
 const chip=(k,cls='tag')=>`<span class="${cls}" style="background:${T[k][2]}" title="${T[k][0]}">${T[k][1]}</span>`;
 function xy(sq){let x=sq.charCodeAt(0)-97,y=8-sq[1];if(flip){x=7-x;y=7-y}return[x*12.5+6.25,y*12.5+6.25]}
 function draw(){
+  if(pz)return drawPuzzle();
   const g=new Chess(fens[cur]),m=moves[cur-1],tag=tags[cur-1],ev=evals[cur];
   const glyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},hollow={k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'};
   const style=$('pieces').value;$('board').className=style;
@@ -156,7 +157,37 @@ function summary(){
   const w=side('w'),b=side('b');
   $('summary').innerHTML=`<table><tr><th></th><th>الأبيض</th><th>الأسود</th></tr><tr><th>الدقة</th><td>${acc(w)}</td><td>${acc(b)}</td></tr>`+Object.keys(T).map(k=>`<tr><td>${chip(k)} ${T[k][0]}</td><td>${w.filter(t=>t.c===k).length}</td><td>${b.filter(t=>t.c===k).length}</td></tr>`).join('')+'</table>';
 }
-function go(i){cur=Math.max(0,Math.min(moves.length,i));draw()}
+let audio,muted=false;
+try{muted=localStorage.getItem('ca-mute')==='1'}catch{}
+function knock(freq,delay=0){
+  const t=audio.currentTime+delay,n=audio.sampleRate*.08,buf=audio.createBuffer(1,n,audio.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n*.12));
+  const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
+  src.buffer=buf;f.type='bandpass';f.frequency.value=freq;f.Q.value=1.5;g.gain.value=1.4;
+  src.connect(f).connect(g).connect(audio.destination);src.start(t);
+}
+function sound(san){
+  if(muted)return;
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  audio.resume();
+  if(san.includes('x')){knock(2200);knock(900,.05)}
+  else if(san.startsWith('O-O')){knock(800);knock(800,.14)}
+  else knock(800);
+  if(/[+#]/.test(san)){
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+.09;
+    o.frequency.value=san.includes('#')?440:880;
+    g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);
+    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.3);
+  }
+}
+function go(i){
+  const next=Math.max(0,Math.min(moves.length,i));
+  if(next!==cur&&next)sound(moves[next-1].san);
+  cur=next;draw();
+}
+function muteLabel(){$('mute').textContent=muted?'🔇 الصوت متوقف':'🔊 الصوت مفعّل'}
+$('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('ca-mute',muted?'1':'0')}catch{}muteLabel()};
+muteLabel();
 $('first').onclick=()=>go(0);$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);$('end').onclick=()=>go(moves.length);
 $('flip').onclick=()=>{flip=!flip;const t=$('top').textContent;$('top').textContent=$('bottom').textContent;$('bottom').textContent=t;draw()};
 $('moves').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
@@ -172,3 +203,84 @@ function prefs(){
 try{const s=JSON.parse(localStorage.getItem('ca'));if(s){$('theme').value=s[0];$('pieces').value=s[1]}}catch{}
 $('theme').onchange=$('pieces').onchange=prefs;prefs();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+
+var pz=null,kind='own';
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const move=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});
+function saveOwn(){
+  const list=load('ca-own');
+  tags.forEach((t,i)=>{if(t.loss>=10&&evals[i].best&&!list.some(p=>p.fen===fens[i]))list.push({fen:fens[i],sol:[evals[i].best]})});
+  save('ca-own',list);
+}
+function showMap(){
+  pz=null;document.body.classList.remove('solving');
+  $('stage').hidden=$('side').hidden=true;$('map').hidden=false;
+  $('own').className=kind==='own'?'go':'';$('gen').className=kind==='gen'?'go':'';
+  const list=load('ca-'+kind),open=list.findIndex(p=>!p.done);
+  const total=kind==='gen'?list.length+(open<0?1:0):list.length;
+  $('mapmsg').textContent=total?'':'حلّل مباراة أولًا لتظهر ألغاز أخطائك هنا.';
+  $('levels').innerHTML=Array.from({length:total},(_,i)=>`<button data-i="${i}" class="${list[i]&&list[i].done?'done':''}" style="transform:translateX(${[0,45,70,45,0,-45,-70,-45][i%8]}px)"${open>=0&&i>open?' disabled':''}>${list[i]&&list[i].done?'✓':i+1}</button>`).join('');
+}
+async function fetchPuzzle(){
+  const d=await(await fetch('https://lichess.org/api/puzzle/next',{cache:'no-store'})).json();
+  const g=new Chess();
+  for(const t of d.game.pgn.split(' '))g.move(t,{sloppy:true});
+  return{fen:g.fen(),sol:d.puzzle.solution};
+}
+let busy=false;
+async function openPuzzle(i){
+  if(busy)return;busy=true;
+  const list=load('ca-'+kind);
+  try{
+    if(!list[i]&&kind==='gen'){$('mapmsg').textContent='جارٍ جلب لغز…';list[i]=await fetchPuzzle();save('ca-gen',list)}
+    if(list[i]){
+      const g=new Chess(list[i].fen);
+      pz={i,g,sol:list[i].sol,k:0,sel:null,side:g.turn(),msg:'دورك: '+(g.turn()==='w'?'الأبيض':'الأسود')+'، جد أفضل نقلة'};
+      document.body.classList.add('solving');$('map').hidden=true;$('stage').hidden=$('side').hidden=$('solve').hidden=false;
+      drawPuzzle();
+    }else showMap();
+  }catch{$('mapmsg').textContent='تعذر جلب اللغز. تأكد من الاتصال بالإنترنت.'}
+  busy=false;
+}
+function drawPuzzle(){
+  const glyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},hollow={k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'};
+  const style=$('pieces').value,targets=pz.sel?pz.g.moves({square:pz.sel,verbose:true}).map(m=>m.to):[];
+  $('board').className=style;let h='';
+  for(let n=0;n<64;n++){
+    const x=pz.side==='b'?63-n:n,f=x%8,r=8-Math.floor(x/8),sq='abcdefgh'[f]+r,p=pz.g.get(sq);
+    const ch=p?(style==='letters'?p.type.toUpperCase():(style==='outline'&&p.color==='w'?hollow:glyph)[p.type]+'\uFE0E'):'';
+    h+=`<div data-sq="${sq}" class="sq${(f+r)%2?' d':''}${pz.sel===sq||pz.hint===sq?' sel':''}${targets.includes(sq)?' dot':''}">${p?`<span class="pc ${p.color}">${ch}</span>`:''}</div>`;
+  }
+  $('board').innerHTML=h;$('info').textContent=pz.msg;
+}
+function play(u){const m=pz.g.move(move(u));sound(m.san);pz.k++;pz.sel=pz.hint=null}
+$('board').onclick=e=>{
+  const c=e.target.closest('[data-sq]');
+  if(!pz||!c||pz.k>=pz.sol.length||pz.g.turn()!==pz.side)return;
+  const sq=c.dataset.sq,p=pz.g.get(sq);
+  if(p&&p.color===pz.side){pz.sel=sq;return drawPuzzle()}
+  if(!pz.sel)return;
+  const from=pz.sel,want=pz.sol[pz.k],t=new Chess(pz.g.fen()),m=t.move({from,to:sq,promotion:want[4]||'q'});
+  pz.sel=null;
+  if(!m)return drawPuzzle();
+  const mate=t.in_checkmate();
+  if(from+sq!==want.slice(0,4)&&!mate){pz.msg='ليست الأفضل، حاول مرة أخرى';return drawPuzzle()}
+  play(from+sq+(want[4]||''));
+  if(mate||pz.k>=pz.sol.length){
+    pz.k=pz.sol.length;pz.msg='أحسنت! حللت اللغز ✓';
+    const list=load('ca-'+kind);list[pz.i].done=true;save('ca-'+kind,list);
+  }else{
+    pz.msg='صحيح، واصل';const now=pz;
+    setTimeout(()=>{if(pz===now){play(now.sol[now.k]);drawPuzzle()}},500);
+  }
+  drawPuzzle();
+};
+$('levels').onclick=e=>{const b=e.target.closest('button');if(b)openPuzzle(+b.dataset.i)};
+$('own').onclick=()=>{kind='own';showMap()};$('gen').onclick=()=>{kind='gen';showMap()};
+$('back').onclick=showMap;
+$('nextpz').onclick=()=>{const l=load('ca-'+kind),i=l.findIndex(p=>!p.done);if(i>=0)openPuzzle(i);else if(kind==='gen')openPuzzle(l.length);else showMap()};
+$('hint').onclick=()=>{if(pz&&pz.k<pz.sol.length){pz.hint=pz.sol[pz.k].slice(0,2);drawPuzzle()}};
+$('tabP').onclick=()=>{$('tabP').className='on';$('tabA').className='';showMap()};
+$('tabA').onclick=()=>{$('tabA').className='on';$('tabP').className='';pz=null;document.body.classList.remove('solving');$('map').hidden=$('solve').hidden=true;$('stage').hidden=$('side').hidden=false;draw()};
+$('gear').onclick=()=>$('settings').showModal();$('close').onclick=()=>$('settings').close();
