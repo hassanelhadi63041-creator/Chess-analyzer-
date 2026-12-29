@@ -1,8 +1,8 @@
 (() => {
   const boardEl = document.getElementById('board') || document.querySelector('.chess-board');
-  const pgnInput = document.getElementById('pgn-input');
+  const pgnInput = document.getElementById('pgn') || document.getElementById('pgn-input');
   const btnPaste = document.getElementById('btn-paste-pgn');
-  const moveListEl = document.getElementById('move-list');
+  const moveListEl = document.getElementById('moves') || document.getElementById('move-list');
   const sheet = document.getElementById('settings-sheet');
   const backdrop = document.getElementById('settings-backdrop');
 
@@ -29,7 +29,7 @@
       const dy = e.changedTouches[0].clientY - startY;
       if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
 
-      const targetId = dx < 0 ? 'btn-next' : 'btn-prev';
+      const targetId = dx < 0 ? 'next' : 'prev';
       document.getElementById(targetId)?.click();
     }, { passive: true });
   }
@@ -41,19 +41,19 @@
       pgnInput.value = text;
       pgnInput.dispatchEvent(new Event('input', { bubbles: true }));
       hideKeyboardAndFocusBoard();
-      document.getElementById('btn-analyze-fast')?.click();
+      document.getElementById('quick')?.click();
     } catch {
       pgnInput?.focus();
     }
   });
 
-  ['btn-analyze-fast', 'btn-analyze-deep'].forEach((id) => {
+  ['quick', 'deep'].forEach((id) => {
     document.getElementById(id)?.addEventListener('click', hideKeyboardAndFocusBoard);
   });
 
   if (moveListEl) {
     const observer = new MutationObserver(() => {
-      const active = moveListEl.querySelector('.active, .move-item.active');
+      const active = moveListEl.querySelector('.on, .active');
       active?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     });
     observer.observe(moveListEl, { subtree: true, attributes: true, attributeFilter: ['class'] });

@@ -1,10 +1,11 @@
-const CACHE_NAME = 'chess-analyzer-v1';
+const CACHE_NAME = 'chess-analyzer-v2';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
+  './mobile-patch.css',
+  './mobile-patch.js',
   './app.js',
-  './manifest.webmanifest'
+  './manifest.json'
 ];
 
 self.addEventListener('install', (event) => {

@@ -2,7 +2,7 @@
 :root {
   --board-size: min(96vw, 420px);
   --thumb-height: 48px;
-  --accent: #3b82f6;
+  --accent: #e3b04b;
 }
 
 html, body {
@@ -16,16 +16,15 @@ body {
   margin: 0;
 }
 
-.board-section {
+.wrap {
   display: flex;
-  align-items: stretch;
-  justify-content: center;
   gap: 6px;
-  width: 100%;
+  direction: ltr;
+  align-items: stretch;
 }
 
-.chess-board,
 #board,
+.chess-board,
 .board {
   width: var(--board-size);
   max-width: 100%;
@@ -35,76 +34,53 @@ body {
   -webkit-user-select: none;
 }
 
-.eval-bar-container,
-#eval-bar {
-  width: 14px;
-  border-radius: 4px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column-reverse;
-}
-
-.eval-bar-fill,
-#eval-fill {
-  width: 100%;
-  height: 50%;
-  transition: height 0.2s ease, width 0.2s ease;
-}
-
 @media (max-width: 480px) {
-  .board-section {
+  .wrap {
     flex-direction: column-reverse;
     align-items: center;
     gap: 4px;
   }
 
-  .eval-bar-container,
-  #eval-bar {
+  #bar {
     width: var(--board-size);
     height: 8px;
-    flex-direction: row;
   }
 
-  .eval-bar-fill,
-  #eval-fill {
+  #fill {
     height: 100%;
     width: 50%;
+    left: 0;
+    bottom: 0;
+  }
+
+  #board {
+    width: var(--board-size);
+    flex: none;
   }
 }
 
-.move-strip,
-#move-list {
-  width: var(--board-size);
-  max-width: 100%;
+#moves,
+.move-strip {
+  width: 100%;
+  max-width: var(--board-size);
   overflow-x: auto;
   white-space: nowrap;
   display: flex;
   gap: 6px;
-  padding: 6px 4px;
   -webkit-overflow-scrolling: touch;
 }
 
-.move-item.active,
-#move-list .active {
-  outline: 2px solid var(--accent);
-  font-weight: 700;
-}
-
+.nav,
 .thumb-bar {
   position: sticky;
   bottom: 0;
   z-index: 20;
   display: flex;
-  align-items: center;
-  justify-content: space-around;
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
 }
 
+.nav button,
 .thumb-bar button,
-.nav-btn,
-.move-item,
-.chips button,
-.pgn-actions button,
 #btn-paste-pgn,
 #btn-settings {
   min-height: var(--thumb-height);
@@ -115,16 +91,14 @@ body {
   display: none !important;
 }
 
-.sheet-backdrop,
-#settings-backdrop {
+.sheet-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
   z-index: 40;
 }
 
-.bottom-sheet,
-#settings-sheet {
+.bottom-sheet {
   position: fixed;
   left: 0;
   right: 0;
