@@ -22,10 +22,27 @@ function parse(text){
   return{head,f,m};
 }
 
+const SF18='stockfish-18-lite-single';
+let engineName='';
+function ready(w){return new Promise((res,rej)=>{
+  const t=setTimeout(rej,30000);
+  w.onerror=()=>{clearTimeout(t);rej()};
+  w.onmessage=e=>{if(String(e.data)==='uciok'){clearTimeout(t);res(w)}};
+  w.postMessage('uci');
+})}
 async function engine(){
   if(worker)return worker;
-  const src=await(await fetch(ENGINE)).text();
-  return worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  let w;
+  try{
+    for(const ext of ['.js','.wasm'])if(!(await fetch(SF18+ext)).ok)throw 0;
+    w=new Worker(SF18+'.js');await ready(w);engineName='Stockfish 18';
+  }catch{
+    if(w)w.terminate();
+    const src=await(await fetch(ENGINE)).text();
+    w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    await ready(w);engineName='Stockfish 10 (لم يعمل Stockfish 18)';
+  }
+  return worker=w;
 }
 function search(fen,depth){
   const g=new Chess(fen),white=g.turn()==='w';
@@ -86,10 +103,10 @@ async function analyze(depth){
       if(id!==run)return;
       evals[i]=r;
       if(i)tags[i-1]=classify(i-1);
-      $('status').textContent=`تم تحليل ${i+1} من ${fens.length} موقفًا`;
+      $('status').textContent=`${engineName}: تم تحليل ${i+1} من ${fens.length} موقفًا`;
       draw();
     }
-    $('status').textContent='اكتمل التحليل.';
+    $('status').textContent='اكتمل التحليل بمحرك '+engineName;
   }catch(e){
     $('status').textContent=e.message.startsWith('تعذرت')||e.message.startsWith('لم أجد')?e.message:'تعذر تشغيل المحرك. تأكد من الاتصال عند أول استعمال ومن فتح التطبيق عبر خادم.';
   }
