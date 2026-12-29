@@ -1,0 +1,135 @@
+/* Chess Analyzer Mobile-First Patch (Android Chrome / Thumb Zone) */
+:root {
+  --board-size: min(96vw, 420px);
+  --thumb-height: 48px;
+  --accent: #3b82f6;
+}
+
+html, body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.board-section {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.chess-board,
+#board,
+.board {
+  width: var(--board-size);
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.eval-bar-container,
+#eval-bar {
+  width: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.eval-bar-fill,
+#eval-fill {
+  width: 100%;
+  height: 50%;
+  transition: height 0.2s ease, width 0.2s ease;
+}
+
+@media (max-width: 480px) {
+  .board-section {
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .eval-bar-container,
+  #eval-bar {
+    width: var(--board-size);
+    height: 8px;
+    flex-direction: row;
+  }
+
+  .eval-bar-fill,
+  #eval-fill {
+    height: 100%;
+    width: 50%;
+  }
+}
+
+.move-strip,
+#move-list {
+  width: var(--board-size);
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  display: flex;
+  gap: 6px;
+  padding: 6px 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.move-item.active,
+#move-list .active {
+  outline: 2px solid var(--accent);
+  font-weight: 700;
+}
+
+.thumb-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+.thumb-bar button,
+.nav-btn,
+.move-item,
+.chips button,
+.pgn-actions button,
+#btn-paste-pgn,
+#btn-settings {
+  min-height: var(--thumb-height);
+  touch-action: manipulation;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.sheet-backdrop,
+#settings-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 40;
+}
+
+.bottom-sheet,
+#settings-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  border-radius: 16px 16px 0 0;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
